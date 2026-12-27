@@ -8,9 +8,11 @@ main() {
   echo "Installing dev stack..."
 
   # Extra apt packages. base.sh (upstream) clears /var/lib/apt/lists, so refresh.
+  # libsqlite3-dev is here because nvim-min's Snacks.picker does its own
+  # ffi.load("libsqlite3") and needs the plain .so symlink that `-dev` provides.
   sudo apt-get update
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
-    rsync poppler-utils sqlite3 xdg-utils trash-cli
+    rsync poppler-utils sqlite3 libsqlite3-dev xdg-utils trash-cli
 
   printf "\nexport PATH=\"\$HOME/.local/bin:\$PATH\"\n" >> ~/.bashrc
 
