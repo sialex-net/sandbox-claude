@@ -219,12 +219,13 @@ This script does **not** install Incus or Squid -- those are handled by `sandbox
 One-time infrastructure setup. Idempotent -- safe to re-run.
 
 ```
-sandbox-setup [--rebuild <stack>]
+sandbox-setup [--rebuild <stack>] [--only-stacks <a,b,c>]
 ```
 
 | Flag | Description |
 |---|---|
 | `--rebuild <stack>` | Force rebuild of a specific golden image (e.g. `base`, `rust`, `all`) |
+| `--only-stacks <a,b,c>` | Build only the listed stacks (comma-separated). `base` is built implicitly. Unknown names fail loudly. |
 
 **What it does:**
 
@@ -232,7 +233,9 @@ sandbox-setup [--rebuild <stack>]
 2. On macOS: creates OrbStack machine `sandbox` (Ubuntu Noble) -- skips if exists. On Linux: skips VM creation
 3. Installs Incus (inside VM on macOS, directly on host on Linux; Zabbly repo, btrfs backend, `incusbr0` bridge) -- skips if installed
 4. Applies default egress iptables rules on `incusbr0` in a dedicated `SANDBOX-EGRESS` chain, and installs a `sandbox-egress` systemd unit that reapplies them at every boot. On macOS it also sets the sandbox VM's FORWARD policy to DROP. Safe to re-run
-5. Builds golden images: runs `stacks/base.sh` first, then each variant stack. Skips stacks that already have a `ready` snapshot
+5. Builds golden images: runs `stacks/base.sh` first, then each variant stack (or only those in `--only-stacks`). Skips stacks that already have a `ready` snapshot.
+
+Without `--only-stacks`, if `SANDBOX_DEFAULT_STACK` is set in your shell env (or `~/.sandbox/env`), only `base + $SANDBOX_DEFAULT_STACK` are built. If unset, every `stacks/*.sh` is built (upstream behavior).
 
 ```bash
 # First time setup
@@ -243,6 +246,9 @@ sandbox-setup --rebuild rust
 
 # Rebuild everything from scratch
 sandbox-setup --rebuild all
+
+# Build only the stacks you need
+sandbox-setup --only-stacks dev,rust
 ```
 
 ---
@@ -499,6 +505,7 @@ Golden images are pre-built container snapshots with all tooling installed. Crea
 | **go** | `golden-go` | Everything in base + Go latest stable | golangci-lint (meta-linter), govulncheck (security), `go tool cover` (built-in coverage) |
 | **dotnet** | `golden-dotnet` | Everything in base + .NET SDK (latest LTS) | dotnet-coverage (coverage), `dotnet format` (built-in formatting), dotnet-sonarscanner (quality analysis), security analyzers via NuGet |
 | **unison** | `golden-unison` | Everything in base + Unison Codebase Manager (UCM) via apt | Built-in LSP (port 5757: autocomplete, type errors, format on save, hover types), built-in MCP server (`ucm mcp`: code inspection, typechecking, Share search) |
+| **dev** _(fork custom)_ | `golden-dev` | Everything in base + atuin, starship, mise, bat, eza, zoxide, lazygit, Node 24, pnpm, bun, Neovim 0.12 (with [sialex-net/nvim-min](https://github.com/sialex-net/nvim-min) config), language servers (vtsls, tailwindcss, vscode-langservers, yamlls, bashls), bash aliases | -- |
 
 ### Adding a Custom Stack
 
@@ -548,6 +555,20 @@ sandbox-start my-elixir-app git@github.com:me/app.git --stack elixir
 ## Configuration
 
 ### Environment Variables
+
+#### `SANDBOX_DEFAULT_STACK`
+
+Sets the default stack used by both `sandbox-start` (when `--stack` is omitted) and `sandbox-setup` (when `--only-stacks` is omitted, so only `base + $SANDBOX_DEFAULT_STACK` is built). Read from your shell environment, or from a line in `~/.sandbox/env`:
+
+```bash
+# in ~/.bashrc / ~/.zshrc / ~/.config/fish/config.fish:
+export SANDBOX_DEFAULT_STACK=dev
+
+# or in ~/.sandbox/env:
+SANDBOX_DEFAULT_STACK=dev
+```
+
+Explicit `--stack` or `--only-stacks` flags always win. If unset, `sandbox-start` defaults to `base` and `sandbox-setup` builds every stack (upstream behavior).
 
 #### The `~/.sandbox/env` File
 
@@ -900,3 +921,45 @@ sandbox-claude/
 ## License
 
 MIT
+
+## About This Fork
+
+This is a fork of [pvillega/sandbox-claude](https://github.com/pvillega/sandbox-claude). The `main` branch mirrors upstream exactly. The `customize-stacks` branch (this repo's default) adds:
+
+- **`stacks/dev.sh`** — a custom golden image for the fork maintainer's dev setup (atuin, starship, mise, bat, eza, zoxide, lazygit, Node 24, pnpm, bun, Neovim 0.12 with `sialex-net/nvim-min`, language servers, bash aliases). See the [Available Stacks](#available-stacks) table.
+- **`--only-stacks a,b,c`** on `sandbox-setup` to build just the golden images you care about. ([#sandbox-setup](#sandbox-setup))
+- **`SANDBOX_DEFAULT_STACK`** env var to change the default stack for both `sandbox-start` and `sandbox-setup`. ([#environment-variables](#environment-variables))
+
+### Syncing from upstream
+
+Pull updates from `pvillega/sandbox-claude` and rebase the customizations on top. Run from a clone of this fork:
+
+```bash
+# one-time: add the upstream remote
+git remote add upstream https://github.com/pvillega/sandbox-claude.git
+
+# each sync:
+git fetch upstream
+git checkout main
+git merge --ff-only upstream/main
+git push origin main
+
+git checkout customize-stacks
+git rebase main
+# resolve any conflicts, then:
+git push --force-with-lease origin customize-stacks
+```
+
+Conflicts are most likely in `bin/sandbox-setup`, `bin/sandbox-start`, or `lib/sandbox-common.sh` since the custom branch modifies them. `stacks/dev.sh` never conflicts (upstream doesn't ship that file).
+
+### Migrating from an earlier state of this fork
+
+If you cloned this fork before the restructure (when `customize-stacks` deleted the upstream stacks and overwrote `stacks/node.sh`), reset local state:
+
+```bash
+git fetch
+git reset --hard origin/customize-stacks
+# optional: drop the now-orphan golden image built from the old node.sh
+orb run -m sandbox sudo incus delete golden-node --force 2>/dev/null || true
+sandbox-setup --only-stacks dev   # or set SANDBOX_DEFAULT_STACK=dev and run sandbox-setup
+```
