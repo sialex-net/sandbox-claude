@@ -8,7 +8,7 @@ Run Claude Code agents in fully isolated Incus containers on **macOS** (via OrbS
 - **Works on macOS (OrbStack) and native Linux** -- all commands auto-detect the platform
 - **Instant container creation** via btrfs copy-on-write snapshots of golden images
 - **Pre-built stacks** for Rust, Python, Node, Go, and .NET (or add your own)
-- **Per-container deploy keys and SSH agent** -- private keys never touch the container's disk
+- **Per-container deploy keys and SSH agent** -- each container gets its own ephemeral deploy key, scoped to a single repo, auto-removed from GitHub on teardown
 - **Domain-based egress filtering** -- restrict HTTPS traffic to an approved allowlist
 - **Bidirectional port forwarding** -- access container services from your host and vice versa
 
@@ -684,7 +684,7 @@ Or create a project-specific file and pass it with `--domains-file`.
 |---|---|
 | **Host filesystem** (macOS / Linux) | Agents run inside Incus containers (inside an OrbStack VM on macOS, directly on host on Linux). No host filesystem access whatsoever. |
 | **Per-container isolation** | Each container is a separate Incus system container with its own filesystem, process tree, and network namespace. At the network level, `security.port_isolation=true` on the default profile sets the kernel's `IFLA_BRPORT_ISOLATED` flag on each container's veth — containers can only communicate with the bridge gateway (for DNS/DHCP/NAT), not with each other. Combined with `security.ipv4_filtering` and `security.ipv6_filtering` for anti-spoofing. |
-| **SSH private keys** | Private keys live only in ssh-agent memory in the sandbox environment (VM on macOS, host on Linux). Key material never touches the container's disk. Each container has its own ssh-agent process — containers cannot see each other's keys. Keys are automatically cleaned up from GitHub when a container is destroyed with `--rm`. |
+| **SSH private keys** | Keys are generated on the host at `~/.sandbox/keys/deploy_<name>` and copied into the container at `/home/ubuntu/.ssh/deploy-key` (mode 600, owned by `ubuntu`); a per-container ssh-agent loads them. Each key is scoped to a single repo, and each container has its own ssh-agent — containers cannot see each other's keys. Keys are removed from GitHub when a container is destroyed with `--rm`. |
 | **Deploy key scoping** | Each deploy key is scoped to a single GitHub repository. A compromised container cannot access other repos. |
 | **Egress filtering** | Default iptables rules on `incusbr0` DROP all traffic leaving the bridge except DNS (53), HTTP (80), HTTPS (443), and SSH (22), whichever interface it would leave through. The `sandbox-egress` systemd unit reapplies them at boot, before Incus starts. Per-container rules (`--restrict-domains`, `sandbox-expose`) are not restored at boot; run `sandbox-stop` and `sandbox-start` on those containers after a restart. Containers cannot reach arbitrary services unless explicitly opened with `sandbox-expose`. |
 | **Domain-based HTTPS filtering** | Containers created with `--restrict-domains` can only reach HTTPS endpoints on an approved domain allowlist. Uses Squid in SNI peek/splice mode (inspects TLS ClientHello, no decryption/MITM). QUIC (UDP 443) is blocked for restricted containers. Fail-closed: if Squid is down, traffic hits a closed port. |
@@ -697,6 +697,7 @@ Or create a project-specific file and pass it with `--domains-file`.
 | **VM/Host kernel access** | All containers share the same kernel (OrbStack VM on macOS, host on Linux). A container escape (unlikely but theoretically possible) would give access to the VM (macOS) or host (Linux). On macOS, the VM provides an additional isolation boundary. |
 | **Env var exposure** | Environment variables injected via `~/.sandbox/env` or `--env` are written to `/etc/profile.d/sandbox-env.sh` inside the container. An agent can read them. This is by design (agents need API keys to function), but be aware. |
 | **Deploy key write access** | Deploy keys are created with `-w` (write) access. An agent can push to the repo it was created for. |
+| **Deploy key readable inside the container** | The per-container deploy key lives at `/home/ubuntu/.ssh/deploy-key` and is also loaded into the container's ssh-agent. Code running as `ubuntu` inside the container can read the file. This is by design for the restart flow, and the running agent already grants the same repo-write access. |
 | **HTTPS traffic content** | Without `--restrict-domains`, egress filtering allows all HTTPS traffic — agents can reach any HTTPS endpoint. Use `--restrict-domains` to limit HTTPS egress to an approved domain allowlist (see [Domain-Based Egress Filtering](#domain-based-egress-filtering)). |
 | **Persistent container state** | Stopping a container preserves its filesystem. Anything the agent wrote remains until the container is destroyed with `--rm`. |
 
