@@ -7,6 +7,10 @@ main() {
   set -eo pipefail
   echo "Installing dev stack..."
 
+  # Extra apt packages. base.sh (upstream) clears /var/lib/apt/lists, so refresh.
+  sudo apt-get update
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y rsync poppler-utils
+
   printf "\nexport PATH=\"\$HOME/.local/bin:\$PATH\"\n" >> ~/.bashrc
 
   # atuin
