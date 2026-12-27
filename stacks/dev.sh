@@ -20,6 +20,21 @@ main() {
   # starship
   curl --proto "=https" --tlsv1.2 -sSf https://starship.rs/install.sh | sh -s -- -y -b ~/.local/bin
   printf '\n# starship\neval "$($HOME/.local/bin/starship init bash)"\n' >> ~/.bashrc
+  mkdir -p ~/.config
+  cat > ~/.config/starship.toml << 'STARSHIP_EOF'
+# Every sandbox's workspace is /workspace/project, so folder names are
+# useless for telling sandboxes apart. Show the sandbox name (= hostname
+# without the "agent-" prefix) at the start of the prompt.
+format = "${custom.sandbox}$all"
+
+[custom.sandbox]
+description = "Sandbox name"
+command = 'echo "${HOSTNAME#agent-}"'
+when = true
+shell = ["bash", "--noprofile", "--norc"]
+format = "[$output]($style) "
+style = "bold green"
+STARSHIP_EOF
 
   # mise
   curl --proto "=https" --tlsv1.2 -sSf https://mise.run | sh
