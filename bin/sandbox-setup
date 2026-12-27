@@ -17,6 +17,12 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# Fall back to SANDBOX_DEFAULT_STACK when --only-stacks isn't given.
+if [[ -z "$ONLY_STACKS" && -n "${SANDBOX_DEFAULT_STACK:-}" ]]; then
+  ONLY_STACKS="$SANDBOX_DEFAULT_STACK"
+  info "Using SANDBOX_DEFAULT_STACK=${SANDBOX_DEFAULT_STACK} (pass --only-stacks to override)"
+fi
+
 # Parse --only-stacks into an array of wanted variants (base is always built).
 WANTED_STACKS=()
 if [[ -n "$ONLY_STACKS" ]]; then

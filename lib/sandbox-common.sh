@@ -16,6 +16,17 @@ SANDBOX_DEFAULT_DOMAINS="${SCRIPT_DIR}/../domains/anthropic-default.txt"
 SANDBOX_USER_DOMAINS="${HOME}/.sandbox/allowed-domains.txt"
 SQUID_PORT=3129
 
+# SANDBOX_DEFAULT_STACK: shell env wins; otherwise, read from ~/.sandbox/env
+# if a matching line exists. Unset → callers fall back to "base".
+if [[ -z "${SANDBOX_DEFAULT_STACK:-}" && -f "${SANDBOX_ENV_FILE}" ]]; then
+  _line=$(grep -E '^[[:space:]]*(export[[:space:]]+)?SANDBOX_DEFAULT_STACK=' "${SANDBOX_ENV_FILE}" | tail -n1 || true)
+  if [[ -n "$_line" ]]; then
+    eval "$_line"
+    export SANDBOX_DEFAULT_STACK
+  fi
+  unset _line
+fi
+
 # ── Platform detection ────────────────────────────────────────────
 detect_platform() {
   case "$(uname -s)" in
