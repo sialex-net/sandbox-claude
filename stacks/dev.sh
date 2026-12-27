@@ -20,6 +20,9 @@ main() {
   # starship
   curl --proto "=https" --tlsv1.2 -sSf https://starship.rs/install.sh | sh -s -- -y -b ~/.local/bin
   printf '\n# starship\neval "$($HOME/.local/bin/starship init bash)"\n' >> ~/.bashrc
+  # Terminal title = sandbox name (hostname without "agent-"). Uses starship's
+  # pre-command hook so it coexists with starship's PROMPT_COMMAND.
+  printf '\n# terminal title\nstarship_precmd_user_func() { printf "\\033]0;%%s\\007" "${HOSTNAME#agent-}"; }\n' >> ~/.bashrc
   mkdir -p ~/.config
   cat > ~/.config/starship.toml << 'STARSHIP_EOF'
 # Every sandbox's workspace is /workspace/project, so folder names are
