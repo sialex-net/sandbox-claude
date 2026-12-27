@@ -9,7 +9,8 @@ main() {
 
   # Extra apt packages. base.sh (upstream) clears /var/lib/apt/lists, so refresh.
   sudo apt-get update
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y rsync poppler-utils
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+    rsync poppler-utils sqlite3 xdg-utils trash-cli
 
   printf "\nexport PATH=\"\$HOME/.local/bin:\$PATH\"\n" >> ~/.bashrc
 
@@ -59,6 +60,9 @@ STARSHIP_EOF
   # zoxide
   mise use -g -y aqua:ajeetdsouza/zoxide
   printf '\n# zoxide\neval "$(zoxide init bash)"\n' >> ~/.bashrc
+
+  # fd
+  mise use -g -y aqua:sharkdp/fd
 
   # gh CLI
   mise use -g -y aqua:cli/cli
