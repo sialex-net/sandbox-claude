@@ -27,6 +27,16 @@ if [[ -z "${SANDBOX_DEFAULT_STACK:-}" && -f "${SANDBOX_ENV_FILE}" ]]; then
   unset _line
 fi
 
+# SANDBOX_REFRESH_NVIM_MIN: same hoist pattern. Default enabled; set to "0" to skip.
+if [[ -z "${SANDBOX_REFRESH_NVIM_MIN:-}" && -f "${SANDBOX_ENV_FILE}" ]]; then
+  _line=$(grep -E '^[[:space:]]*(export[[:space:]]+)?SANDBOX_REFRESH_NVIM_MIN=' "${SANDBOX_ENV_FILE}" | tail -n1 || true)
+  if [[ -n "$_line" ]]; then
+    eval "$_line"
+    export SANDBOX_REFRESH_NVIM_MIN
+  fi
+  unset _line
+fi
+
 # ── Platform detection ────────────────────────────────────────────
 detect_platform() {
   case "$(uname -s)" in
@@ -381,6 +391,28 @@ inject_env() {
     # Pipe content into container via stdin — no shell interpolation of values
     vm_run incus exec "${container}" -- bash -c 'cat >> /etc/profile.d/sandbox-env.sh' < "$tmpfile"
     rm -f "$tmpfile"
+  fi
+}
+
+# ── nvim-min live refresh ──────────────────────────────────────────
+# Dev-stack only. stacks/dev.sh bakes a clone of nvim-min into the golden
+# image, so config changes otherwise require a golden rebake. Pull on every
+# sandbox-start so updates propagate without --rebuild dev. Soft-fail: offline,
+# local commits, or non-ff pulls just warn and continue. Gated on the stack
+# metadata set at container creation; non-dev stacks are skipped entirely.
+# Disable with SANDBOX_REFRESH_NVIM_MIN=0 (shell env or ~/.sandbox/env).
+refresh_nvim_min() {
+  local container="$1"
+  [[ "${SANDBOX_REFRESH_NVIM_MIN:-1}" == "0" ]] && return 0
+  local stack
+  stack=$(get_metadata "$container" "stack")
+  [[ "$stack" != "dev" ]] && return 0
+  info "Refreshing nvim-min..."
+  if vm_run incus exec "${container}" --user "${SANDBOX_UID}" --group "${SANDBOX_GID}" --env HOME="${SANDBOX_USER_HOME}" -- \
+       bash -c "cd ${SANDBOX_USER_HOME}/.config/nvim && git pull --ff-only --quiet >/dev/null 2>&1"; then
+    ok "nvim-min refreshed"
+  else
+    warn "nvim-min refresh skipped (offline, local commits, or non-ff pull)"
   fi
 }
 

@@ -570,6 +570,20 @@ SANDBOX_DEFAULT_STACK=dev
 
 Explicit `--stack` or `--only-stacks` flags always win. If unset, `sandbox-start` defaults to `base` and `sandbox-setup` builds every stack (upstream behavior).
 
+#### `SANDBOX_REFRESH_NVIM_MIN`
+
+Controls whether `sandbox-start` runs `git pull --ff-only` on `~/.config/nvim` inside the container at every start. The `dev` stack bakes a clone of [`sialex-net/nvim-min`](https://github.com/sialex-net/nvim-min) into the golden image, so config changes would otherwise require `--rebuild dev` to propagate. Pulling on start lets nvim-min updates reach new and restarted sandboxes without a golden rebake.
+
+- Default: enabled. Set to `0` to disable.
+- Dev stack only — gated on the stack metadata set at container creation; other stacks are skipped entirely.
+- Soft-fail: offline, local commits in-container, or non-fast-forward pulls just warn and continue.
+- Read from shell env or `~/.sandbox/env`, same pattern as `SANDBOX_DEFAULT_STACK`.
+
+```bash
+# disable globally
+export SANDBOX_REFRESH_NVIM_MIN=0
+```
+
 #### The `~/.sandbox/env` File
 
 Create `~/.sandbox/env` to define environment variables that are automatically injected into every container:
@@ -930,6 +944,7 @@ This is a fork of [pvillega/sandbox-claude](https://github.com/pvillega/sandbox-
 - **`stacks/dev.sh`** — a custom golden image for the fork maintainer's dev setup (atuin, starship, mise, bat, eza, zoxide, lazygit, Node 24, pnpm, bun, Neovim 0.12 with `sialex-net/nvim-min`, language servers, bash aliases). See the [Available Stacks](#available-stacks) table.
 - **`--only-stacks a,b,c`** on `sandbox-setup` to build just the golden images you care about. ([#sandbox-setup](#sandbox-setup))
 - **`SANDBOX_DEFAULT_STACK`** env var to change the default stack for both `sandbox-start` and `sandbox-setup`. ([#environment-variables](#environment-variables))
+- **`SANDBOX_REFRESH_NVIM_MIN`** env var — on dev-stack sandboxes, `sandbox-start` runs `git pull --ff-only` on `~/.config/nvim` at every start so nvim-min updates propagate without a golden rebake. Default on; set to `0` to disable. ([#environment-variables](#environment-variables))
 
 ### Syncing from upstream
 
