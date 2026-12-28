@@ -48,6 +48,12 @@ STARSHIP_EOF
   export PATH="$HOME/.local/bin:$PATH"
   eval "$(~/.local/bin/mise activate bash)"
 
+  # Make mise shims and pnpm global bin available to non-interactive login
+  # shells (e.g. `sandbox --cmd`), which source /etc/profile but not ~/.bashrc.
+  sudo tee /etc/profile.d/99-dev-shims.sh > /dev/null << 'SHIMS_EOF'
+export PATH="$HOME/.local/share/mise/shims:$HOME/.local/share/pnpm:$PATH"
+SHIMS_EOF
+
   # bat
   mise use -g -y aqua:sharkdp/bat
   mkdir -p ~/.config/bat/themes
