@@ -714,6 +714,7 @@ Or create a project-specific file and pass it with `--domains-file`.
 | **Deploy key readable inside the container** | The per-container deploy key lives at `/home/ubuntu/.ssh/deploy-key` and is also loaded into the container's ssh-agent. Code running as `ubuntu` inside the container can read the file. This is by design for the restart flow, and the running agent already grants the same repo-write access. |
 | **HTTPS traffic content** | Without `--restrict-domains`, egress filtering allows all HTTPS traffic — agents can reach any HTTPS endpoint. Use `--restrict-domains` to limit HTTPS egress to an approved domain allowlist (see [Domain-Based Egress Filtering](#domain-based-egress-filtering)). |
 | **Persistent container state** | Stopping a container preserves its filesystem. Anything the agent wrote remains until the container is destroyed with `--rm`. |
+| **Root SSH access via host pubkey** | On every `sandbox-start`, your host's SSH public key is appended to both `/home/ubuntu/.ssh/authorized_keys` and `/root/.ssh/authorized_keys` inside the container. Anyone holding your host SSH **private** key can SSH in as `root`, bypassing the `ubuntu` user (which already has NOPASSWD sudo). The container boundary — not the in-container user split — is the trust boundary. |
 
 ## Troubleshooting
 
