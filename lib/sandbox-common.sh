@@ -8,6 +8,7 @@ set -euo pipefail
 SANDBOX_MACHINE="sandbox"
 SANDBOX_KEY_DIR="${HOME}/.sandbox/keys"
 SANDBOX_ENV_FILE="${HOME}/.sandbox/env"
+# shellcheck disable=SC2034  # used by sourcers in bin/*
 WORKSPACE_DIR="/workspace/project"
 SANDBOX_UID=1000
 SANDBOX_GID=1000
@@ -57,6 +58,7 @@ detect_outbound_iface() {
 }
 
 detect_platform
+# shellcheck disable=SC2034  # used by sourcers in bin/*
 OUTBOUND_IFACE=$(detect_outbound_iface)
 
 # ── Colour helpers (no-op if not a terminal) ────────────────────────
@@ -91,7 +93,7 @@ require_vm() {
 require_sandbox() {
   require_vm
   if [[ "$SANDBOX_PLATFORM" == "macos" ]]; then
-    orb list 2>/dev/null | grep -q "${SANDBOX_MACHINE}" \
+    grep -q "${SANDBOX_MACHINE}" < <(orb list 2>/dev/null) \
       || die "Sandbox machine not found. Run 'sandbox-setup' first."
   else
     incus profile show default &>/dev/null 2>&1 \
@@ -210,7 +212,7 @@ next_free_slot() {
   local used
   used=$(used_slots)
   for slot in $(seq 1 99); do
-    if ! echo "$used" | grep -qx "$slot"; then
+    if ! grep -qx "$slot" <<<"$used"; then
       echo "$slot"
       return 0
     fi
@@ -225,7 +227,7 @@ validate_slot() {
   fi
   local used
   used=$(used_slots)
-  if echo "$used" | grep -qx "$slot"; then
+  if grep -qx "$slot" <<<"$used"; then
     die "Slot $slot is already in use. Used slots: $(echo "$used" | tr '\n' ' ')"
   fi
 }
