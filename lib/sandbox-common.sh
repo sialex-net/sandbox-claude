@@ -389,7 +389,7 @@ inject_env() {
       fi
     done
     # Pipe content into container via stdin — no shell interpolation of values
-    vm_run incus exec "${container}" -- bash -c 'cat >> /etc/profile.d/sandbox-env.sh' < "$tmpfile"
+    vm_run incus exec "${container}" -- bash -c 'cat > /etc/profile.d/sandbox-env.sh' < "$tmpfile"
     rm -f "$tmpfile"
   fi
 }
