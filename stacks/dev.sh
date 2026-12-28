@@ -77,6 +77,9 @@ SHIMS_EOF
 
   # lazygit
   mise use -g -y aqua:jesseduffield/lazygit
+
+  # stylua (lua formatter; used by nvim-min's conform.nvim for *.lua)
+  mise use -g -y aqua:JohnnyMorganz/StyLua
   mkdir -p ~/.config/lazygit
   cat > ~/.config/lazygit/config.yml << 'LAZYGIT_EOF'
 os:
