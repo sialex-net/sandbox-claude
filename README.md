@@ -511,7 +511,7 @@ Golden images are pre-built container snapshots with all tooling installed. Crea
 | **go** | `golden-go` | Everything in base + Go latest stable | golangci-lint (meta-linter), govulncheck (security), `go tool cover` (built-in coverage) |
 | **dotnet** | `golden-dotnet` | Everything in base + .NET SDK (latest LTS) | dotnet-coverage (coverage), `dotnet format` (built-in formatting), dotnet-sonarscanner (quality analysis), security analyzers via NuGet |
 | **unison** | `golden-unison` | Everything in base + Unison Codebase Manager (UCM) via apt | Built-in LSP (port 5757: autocomplete, type errors, format on save, hover types), built-in MCP server (`ucm mcp`: code inspection, typechecking, Share search) |
-| **dev** _(fork custom)_ | `golden-dev` | Everything in base + atuin, starship, mise, bat, eza, zoxide, lazygit, Node 24, pnpm, bun, Neovim 0.12+ (for the built-in `vim.pack` plugin manager, with [sialex-net/nvim-min](https://github.com/sialex-net/nvim-min) config), language servers (vtsls, tailwindcss, vscode-langservers, yamlls, bashls), bash aliases | -- |
+| **dev** _(fork custom)_ | `golden-dev` | Everything in base + atuin, starship, mise, bat, eza, zoxide, lazygit, Node 26, pnpm, bun, Neovim 0.12+ (for the built-in `vim.pack` plugin manager, with [sialex-net/nvim-min](https://github.com/sialex-net/nvim-min) config), language servers (vtsls, tailwindcss, vscode-langservers, yamlls, bashls), bash aliases | -- |
 
 ### Adding a Custom Stack
 
@@ -950,7 +950,7 @@ MIT
 
 This is a fork of [pvillega/sandbox-claude](https://github.com/pvillega/sandbox-claude). The `main` branch mirrors upstream exactly. The `customize-stacks` branch (this repo's default) adds:
 
-- **`stacks/dev.sh`** — a custom golden image for the fork maintainer's dev setup (atuin, starship, mise, bat, eza, zoxide, lazygit, Node 24, pnpm, bun, Neovim 0.12+ (for `vim.pack`) with `sialex-net/nvim-min`, language servers, bash aliases). See the [Available Stacks](#available-stacks) table.
+- **`stacks/dev.sh`** — a custom golden image for the fork maintainer's dev setup (atuin, starship, mise, bat, eza, zoxide, lazygit, Node 26, pnpm, bun, Neovim 0.12+ (for `vim.pack`) with `sialex-net/nvim-min`, language servers, bash aliases). See the [Available Stacks](#available-stacks) table.
 - **`--only-stacks a,b,c`** on `sandbox-setup` to build just the golden images you care about. ([#sandbox-setup](#sandbox-setup))
 - **`SANDBOX_DEFAULT_STACK`** env var to change the default stack for both `sandbox-start` and `sandbox-setup`. ([#environment-variables](#environment-variables))
 - **`SANDBOX_REFRESH_NVIM_MIN`** env var — on dev-stack sandboxes, `sandbox-start` runs `git pull --ff-only` on `~/.config/nvim` at every start so nvim-min updates propagate without a golden rebake. Default on; set to `0` to disable. ([#environment-variables](#environment-variables))
