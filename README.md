@@ -590,6 +590,8 @@ Controls whether `sandbox-start` runs `git pull --ff-only` on `~/.config/nvim` i
 export SANDBOX_REFRESH_NVIM_MIN=0
 ```
 
+**When you still need `--rebuild dev`:** `SANDBOX_REFRESH_NVIM_MIN` only refreshes nvim-min's content. Changes to `stacks/dev.sh` itself — apt packages, mise-managed tools (node, pnpm, bun, fd, lazygit, stylua, etc.), shell setup — are baked into the golden image at build time. To pick up such edits, run `sandbox-setup --rebuild dev` (~10 minutes) and create a new sandbox from the refreshed image.
+
 #### The `~/.sandbox/env` File
 
 Create `~/.sandbox/env` to define environment variables that are automatically injected into every container:
