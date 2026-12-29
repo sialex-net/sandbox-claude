@@ -249,15 +249,16 @@ deploy_key_cleanup() {
   nwo=$(parse_repo_nwo "$repo_url")
   local key_path="${SANDBOX_KEY_DIR}/deploy_${name}"
 
-  # Find and delete the deploy key from GitHub
-  local key_id
-  key_id=$(gh repo deploy-key list -R "$nwo" 2>/dev/null \
-    | grep "sandbox-${name}" | awk '{print $1}' || true)
+  # Find and delete the deploy key from GitHub. Match the whole title, so
+  # removing "foo" never touches the key of "foo-2".
+  local key_ids key_id
+  key_ids=$(gh repo deploy-key list -R "$nwo" 2>/dev/null \
+    | awk -F'\t' -v title="sandbox-${name}" '$2 == title {print $1}' || true)
 
-  if [[ -n "$key_id" ]]; then
+  for key_id in $key_ids; do
     info "Removing deploy key from GitHub (${nwo})..."
     gh repo deploy-key delete "$key_id" -R "$nwo" 2>/dev/null || true
-  fi
+  done
 
   # Delete local key pair
   rm -f "$key_path" "${key_path}.pub" 2>/dev/null || true
