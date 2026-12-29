@@ -159,6 +159,12 @@ if [[ "$CONTAINER_STATE" == "STOPPED" ]]; then
     ssh_agent_restart "$CONTAINER"
   fi
 
+  # Restore sandbox-expose outbound rules. Must run before domain filtering, so
+  # its QUIC DROP lands above them. Only warn on failure: exiting here would
+  # leave the container running without its domain filter.
+  restore_exposed_port_rules "$CONTAINER" \
+    || warn "Could not restore outbound rules for exposed ports"
+
   # Handle domain filtering updates
   if [[ "$RESTRICT_DOMAINS" == "yes" ]]; then
     info "Applying domain-based egress filtering..."

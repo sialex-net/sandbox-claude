@@ -321,7 +321,7 @@ sandbox-start proj git@github.com:me/repo.git --restrict-domains
 
 #### Restart Behavior
 
-When called with the name of a **stopped** container, `sandbox-start` restarts it in-place -- re-applying transient state (SSH agent, domain filtering, iptables rules) from preserved metadata. The container filesystem, Incus config, proxy devices, and deploy keys on disk are all preserved across stop/start cycles.
+When called with the name of a **stopped** container, `sandbox-start` restarts it in-place -- re-applying transient state (SSH agent, domain filtering, outbound rules for `sandbox-expose` ports) from preserved metadata and proxy devices. The container filesystem, Incus config, proxy devices, and deploy keys on disk are all preserved across stop/start cycles.
 
 ```bash
 # Bare restart (re-applies SSH agent + domain filtering from saved config)

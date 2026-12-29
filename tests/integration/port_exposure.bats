@@ -106,3 +106,19 @@ setup() {
   assert_failure
   assert_output --partial "must be a number"
 }
+
+@test "sandbox-expose: outbound rules are restored after stop/start" {
+  run "${PROJECT_ROOT}/bin/sandbox-stop" "$TEST_CONTAINER_NAME"
+  assert_success
+  run "${PROJECT_ROOT}/bin/sandbox-start" "$TEST_CONTAINER_NAME"
+  assert_success
+
+  local container_ip
+  container_ip=$(get_container_ip)
+  [[ -n "$container_ip" ]]
+  # Ports exposed by the tests above
+  run vm_exec "iptables -S FORWARD"
+  assert_success
+  assert_line --regexp "-s ${container_ip}/32 .*-p tcp .*--dport 5432 -j ACCEPT"
+  assert_line --regexp "-s ${container_ip}/32 .*-p udp .*--dport 5353 -j ACCEPT"
+}
