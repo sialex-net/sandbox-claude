@@ -87,10 +87,10 @@ os:
 LAZYGIT_EOF
 
   # node
-  mise use -g -y node@24
+  mise use -g -y node@26
 
   # pnpm
-  mise use -g -y pnpm
+  mise use -g -y pnpm@12
   export PNPM_HOME="$HOME/.local/share/pnpm"
   export PATH="$PNPM_HOME/bin:$PATH"
   cat >> ~/.bashrc << 'PNPM_EOF'
@@ -104,12 +104,12 @@ esac
 PNPM_EOF
 
   # bun
-  mise use -g -y bun
+  mise use -g -y bun@1
 
   # neovim
   git clone --depth=1 https://github.com/sialex-net/nvim-min ~/.config/nvim
   mise use -g -y neovim@0.12
-  mise use -g -y tree-sitter
+  mise use -g -y tree-sitter@0.27
   mise use -g -y aqua:LuaLS/lua-language-server
   mise exec -- pnpm add -g --force \
     @vtsls/language-server \
