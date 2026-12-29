@@ -20,6 +20,19 @@ main() {
   curl --proto "=https" --tlsv1.2 -LsSf https://setup.atuin.sh | sh -s -- --non-interactive
   printf "\n# atuin\n. \"$HOME/.atuin/bin/env\"\n" >> ~/.bashrc
 
+  # ccstatusline — Claude Code status line (model / tokens / cost).
+  # Merge into whatever atuin's installer wrote to ~/.claude/settings.json,
+  # or create fresh if absent. bunx resolves at first run (bun installed below).
+  mkdir -p ~/.claude
+  if [ -f ~/.claude/settings.json ]; then
+    jq '. + {statusLine: {type: "command", command: "bunx ccstatusline"}}' \
+      ~/.claude/settings.json > ~/.claude/settings.json.tmp \
+      && mv ~/.claude/settings.json.tmp ~/.claude/settings.json
+  else
+    printf '%s\n' '{"statusLine":{"type":"command","command":"bunx ccstatusline"}}' \
+      > ~/.claude/settings.json
+  fi
+
   # starship
   curl --proto "=https" --tlsv1.2 -sSf https://starship.rs/install.sh | sh -s -- -y -b ~/.local/bin
   printf '\n# starship\neval "$($HOME/.local/bin/starship init bash)"\n' >> ~/.bashrc
