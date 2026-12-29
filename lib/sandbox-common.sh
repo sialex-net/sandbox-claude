@@ -567,6 +567,28 @@ cleanup_container_forward_rules() {
   " 2>/dev/null || true
 }
 
+# Re-add the outbound ACCEPT rules for ports opened with sandbox-expose.
+# The port-<port>-<proto> proxy devices survive a stop/start, but sandbox-stop
+# (or a VM restart) drops the matching FORWARD rules.
+restore_exposed_port_rules() {
+  local container="$1" container_ip
+  container_ip=$(get_container_ip "$container")
+  [[ -n "$container_ip" ]] || return 1
+
+  vm_exec "
+    devices=\$(incus config device list '${container}') || exit 1
+    status=0
+    for dev in \$(echo \"\$devices\" | grep -E '^port-[0-9]+-(tcp|udp)\$'); do
+      proto=\${dev##*-}
+      port=\${dev#port-}
+      port=\${port%-*}
+      set -- FORWARD -s '${container_ip}' -o '${OUTBOUND_IFACE}' -p \"\$proto\" --dport \"\$port\" -j ACCEPT
+      iptables -w -C \"\$@\" 2>/dev/null || iptables -w -I \"\$@\" || status=1
+    done
+    exit \$status
+  "
+}
+
 # ── Source this library ─────────────────────────────────────────────
 # Usage in bin/* scripts:
 #   SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
